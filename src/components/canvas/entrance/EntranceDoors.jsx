@@ -59,7 +59,7 @@ const EntranceDoors = ({
     const doorRightTexture = useTexture('/textures/doors/door_right_sketch.webp');
 
     // Mobile optimization: Don't load painted textures or handles on phones
-    const doorRightPaintedTexture = useTexture(isMobileDevice ? dummyTex : '/textures/doors/door_right_painted.webp');
+    const doorRightPaintedTexture = useTexture(isMobileDevice ? dummyTex : '/textures/doors/DoorRightside.png');
     const doorLeftPaintedTexture = useTexture(isMobileDevice ? dummyTex : '/textures/doors/door_left_painted.webp');
     const handleLeftTexture = useTexture('/textures/doors/handle_left_sketch.webp');
     const handleLeftPaintedTexture = useTexture(isMobileDevice ? dummyTex : '/textures/doors/handle_left_painted.webp');
@@ -73,20 +73,17 @@ const EntranceDoors = ({
     const bricksTexture = useTexture('/textures/entrance/wall_bricks_2.webp');
     const stonePathTexture = useTexture('/textures/entrance/stone-path.webp');
     // const catTexture = useTexture('/textures/entrance/cat_sketch.webp'); // Old side cat
-    const catFrontBodyTexture = useTexture('/textures/entrance/cat_front_body.webp');
+    const catReplaceTexture = useTexture('/textures/entrance/Catreplace.png');
     const windowSketchTexture = useTexture('/textures/entrance/window_sketch.webp');
     const avatarWindowTexture = useTexture('/textures/entrance/avatar_window.webp');
-    const treeTexture = useTexture('/textures/entrance/tree_sketch.webp');
+    const treeTexture = useTexture('/textures/entrance/Micwalls.png');
     const mouseTexture = useTexture('/textures/entrance/mouse_hanging.webp');
     const potTexture = useTexture('/textures/entrance/pot_with_duck.webp');
     const bugTexture = useTexture('/textures/entrance/bug_sketch.webp');
     const inkSplashTexture = useTexture('/images/ink-splash.webp');
     const speechBubbleTexture = useTexture('/textures/entrance/speech_bubble.webp');
 
-    // Cat Ref
-    const leftPupilRef = useRef();
-    const rightPupilRef = useRef();
-    const catGroupRef = useRef(); // To get world position for tracking
+
     const bugRef = useRef();
 
     // Bug Click Animation State
@@ -464,58 +461,7 @@ const EntranceDoors = ({
 
 
 
-    // --- Cat Eye Tracking Logic ---
-    useFrame((state) => {
-        if (!leftPupilRef.current || !rightPupilRef.current) return;
-
-        // Mouse position in normalized device reference (-1 to +1)
-        const { x, y } = state.pointer;
-
-        // Configuration
-        const MAX_EYE_MOVEMENT = 0.015; // How far pupils can move from center
-
-        // Simple mapping
-        const targetX = x * MAX_EYE_MOVEMENT * 2;
-        const targetY = y * MAX_EYE_MOVEMENT * 2;
-
-        // Smoothly interpolate current pupil position to target
-        // Left Eye Original: [-0.063, 0.27]
-        leftPupilRef.current.position.x = THREE.MathUtils.lerp(leftPupilRef.current.position.x, -0.075 + targetX, 0.1);
-        leftPupilRef.current.position.y = THREE.MathUtils.lerp(leftPupilRef.current.position.y, 0.28 + targetY, 0.1);
-
-        // Right Eye Original: [0.0615, 0.27]
-        rightPupilRef.current.position.x = THREE.MathUtils.lerp(rightPupilRef.current.position.x, 0.043 + targetX, 0.1);
-        rightPupilRef.current.position.y = THREE.MathUtils.lerp(rightPupilRef.current.position.y, 0.28 + targetY, 0.1);
-    });
-
-    // --- Mouse Swinging Animation ---
-    const mousePivotRef = useRef();
-    useFrame(({ clock }) => {
-        if (mousePivotRef.current) {
-            // Gentle swing: sin wave
-            // Amplitude: 0.05 radians (approx 3 degrees)
-            // Speed: 1.5
-            mousePivotRef.current.rotation.x = Math.sin(clock.elapsedTime * 1.5) * 0.05;
-        }
-
-        // --- Bug Animation ---
-        if (bugRef.current) {
-            const time = clock.elapsedTime;
-            // Wandering logic: slightly complex sine waves for "random" walking felt
-            // Initial Pos: [2.5, floorY + 3.0, 0.16] (Above window)
-            // Range: +/- 0.3 in X, +/- 0.3 in Y
-
-            const xOffset = Math.sin(time * 0.8) * 0.3 + Math.sin(time * 1.5) * 0.1;
-            const yOffset = Math.cos(time * 0.6) * 0.2 + Math.cos(time * 1.1) * 0.1;
-
-            bugRef.current.position.x = 3 + xOffset;
-            bugRef.current.position.y = (floorY + 3.8) + yOffset;
-
-            // Random rotation jitter
-            bugRef.current.rotation.z = Math.sin(time * 5) * 0.1 + Math.atan2(yOffset, xOffset) * 0.2;
-        }
-    });
-
+    
 
 
     // Helper for window hover
@@ -944,75 +890,30 @@ const EntranceDoors = ({
             </Text>
 
 
-
-
-
-            {/* TREE & MOUSE (Left Side) */}
-            <group position={[-2.9, floorY + 2.7, 1]}>
-                {/* Tree */}
-                <mesh position={[0, 0, 0]}>
-                    <planeGeometry args={[6, 8]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={treeTexture}
-                        transparent={true}
-                        alphaTest={0.01}
-                        depthWrite={false}
-                    />
-                </mesh>
-                {/* Mouse Hanging - Pivot Group for swinging */}
-                {/* Pivot is moved UP by ~2.0 to be near the top of the string/branch */}
-                {/* Original Mesh Y was 0.02. New Pivot Y is 0.02 + 2.0 = 2.02 */}
-                {/* Mouse Hanging - Pivot Group for swinging */}
-                {/* Pivot: 421, 597px. Offset relative to center: X=0.351, Y=-0.456 */}
-                {/* Group Position shift: (-0.01, 0.02) + (0.351, -0.456) = (0.341, -0.436) */}
-                <group ref={mousePivotRef} position={[0.341, 0.02 - 0.456, 0]}>
-                    {/* Mesh moves opposite to pivot offset to keep visual position */}
-                    <mesh position={[-0.351, 0.456, 0]}>
-                        <planeGeometry args={[6, 8]} />
-                        <meshBasicMaterial color="#e0e0e0"
-                            map={mouseTexture}
-                            transparent={true}
-                            alphaTest={0.01}
-                            depthWrite={false}
-                        />
-                    </mesh>
-                </group>
-            </group>
-
-            {/* CAT SKETCH (Front Facing) */}
-            <group position={[-1.5, floorY + 0.6, 0.8]} ref={catGroupRef}>
-                {/* Body */}
-                <mesh>
-                    <planeGeometry args={[1.5, 1.5]} />
-                    <meshBasicMaterial color="#e0e0e0"
-                        map={catFrontBodyTexture}
-                        transparent={true}
-                        alphaTest={0.01}
-                        depthWrite={false}
-                    />
-                </mesh>
-
-                {/* Left Pupil */}
-                <mesh
-                    ref={leftPupilRef}
-                    position={[-0.063, 0.27, -0.02]} // Behind cat
-                >
-                    <circleGeometry args={[0.020, 32]} />
-                    <meshBasicMaterial color="black" />
-                    {/* Oval Scale */}
-                    <group scale={[0.8, 1.2, 1]} />
-                </mesh>
-
-                {/* Right Pupil */}
-                <mesh
-                    ref={rightPupilRef}
-                    position={[0.0615, 0.27, -0.02]} // Behind cat
-                >
-                    <circleGeometry args={[0.020, 32]} />
-                    <meshBasicMaterial color="black" />
-                </mesh>
-            </group>
-
+            {/* CAT - REPLACED WITH SINGLE IMAGE */}
+<group position={[-2.0, floorY + 1.3, 0.9]}>
+    <mesh>
+        <planeGeometry args={[2.5, 2.5]} />
+        <meshBasicMaterial
+            map={catReplaceTexture}
+            transparent={true}
+            alphaTest={0.01}
+            depthWrite={false}
+        />
+    </mesh>
+</group>
+{/* MIC WALLS - BESIDE CAT */}
+<group position={[-3.8, floorY + 2.0, 0.9]}>
+    <mesh>
+        <planeGeometry args={[3.5, 4.5]} />
+        <meshBasicMaterial
+            map={treeTexture}
+            transparent
+            alphaTest={0.01}
+            depthWrite={false}
+        />
+    </mesh>
+</group>
         </group>
     );
 };

@@ -1,199 +1,363 @@
-import { useRef, useMemo, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 
-// Local fonts for sketch-style typography (TTF format required by troika)
-const RUBIK_SCRIBBLE_URL = '/fonts/RubikScribble-Regular.ttf';
-const CABIN_SKETCH_URL = '/fonts/CabinSketch-Regular.ttf';
+// ============================================================
+// FONTS
+// ============================================================
 
-// Global flag - draw animation only happens ONCE per page load
-let hasPlayedDrawAnimation = false;
+const RUBIK_SCRIBBLE_URL =
+    '/fonts/RubikScribble-Regular.ttf';
 
-/**
- * HeroText Component - Hand-drawn Style with Sketch Fonts
- * 
- * WOW Effects for Awwwards SOTD:
- * - ITOM in Rubik Scribble font (splits into letters during scroll)
- * - Creative developer in Cabin Sketch font (also splits)
- * - Floating micro-animations
- * - Parallax split effect
- * - RESPONSIVE: scales down on mobile
- */
+const CABIN_SKETCH_URL =
+    '/fonts/CabinSketch-Regular.ttf';
+
+// ============================================================
+// HERO TEXT
+// ============================================================
+
 const HeroText = ({ position = [0, 0.3, 0] }) => {
+
     const groupRef = useRef();
-    const letterRefs = useRef([]);
-    const taglineRefs = useRef([]);
+
+    const titleRef = useRef();
+    const taglineRef = useRef();
+
     const { camera } = useThree();
 
-    // Responsive scale based on screen width - FLUID (no breakpoints)
+    // ========================================================
+    // RESPONSIVE SCALE
+    // ========================================================
+
     const [scale, setScale] = useState(1);
 
     useEffect(() => {
+
         const updateScale = () => {
+
             const width = window.innerWidth;
+
             const minWidth = 320;
             const maxWidth = 1200;
+
             const minScale = 0.65;
             const maxScale = 1.0;
 
-            const clampedWidth = Math.max(minWidth, Math.min(maxWidth, width));
-            const t = (clampedWidth - minWidth) / (maxWidth - minWidth);
-            setScale(minScale + t * (maxScale - minScale));
+            const clampedWidth = Math.max(
+                minWidth,
+                Math.min(maxWidth, width)
+            );
+
+            const t =
+                (clampedWidth - minWidth) /
+                (maxWidth - minWidth);
+
+            setScale(
+                minScale +
+                t * (maxScale - minScale)
+            );
         };
 
         updateScale();
-        window.addEventListener('resize', updateScale);
-        return () => window.removeEventListener('resize', updateScale);
+
+        window.addEventListener(
+            'resize',
+            updateScale
+        );
+
+        return () => {
+            window.removeEventListener(
+                'resize',
+                updateScale
+            );
+        };
+
     }, []);
 
-    // Split and dodge state
+    // ========================================================
+    // ANIMATION
+    // ========================================================
+
     const splitAmount = useRef(0);
     const targetSplit = useRef(0);
+
     const floatY = useRef(0);
-    // Pre-allocate Vector3 to avoid per-frame garbage collection
-    const worldPosVec = useRef(new THREE.Vector3());
 
-    // Letter positions for ITOM split effect
-    const letters = useMemo(() => [
-        { char: 'I', baseX: -0.95, splitDir: -1.6, delay: 0 },
-        { char: 'T', baseX: -0.43, splitDir: -0.6, delay: 0 },
-        { char: 'O', baseX: 0.23, splitDir: 0.6, delay: 0 },
-        { char: 'M', baseX: 0.95, splitDir: 1.8, delay: 0 },
-    ], []);
+    const worldPosVec =
+        useRef(new THREE.Vector3());
 
-    // Tagline words for split effect
-    const taglineWords = useMemo(() => [
-        { text: '<', baseX: -0.85, splitDir: -1.5, delay: 0 },
-        { text: 'creative', baseX: -0.4, splitDir: -0.8, delay: 0 },
-        { text: 'developer', baseX: 0.4, splitDir: 0.8, delay: 0 },
-        { text: '/>', baseX: 0.85, splitDir: 1.5, delay: 0 },
-    ], []);
+    // ========================================================
+    // FRAME ANIMATION
+    // ========================================================
 
-    // Animation loop
-    useFrame((state, delta) => {
+    useFrame((state) => {
+
         if (!groupRef.current) return;
 
-        const time = state.clock.elapsedTime;
+        const time =
+            state.clock.elapsedTime;
 
-        // === SPLIT LOGIC based on camera distance ===
-        groupRef.current.getWorldPosition(worldPosVec.current);
-        const distance = camera.position.z - worldPosVec.current.z;
+        // ----------------------------------------------------
+        // WORLD POSITION
+        // ----------------------------------------------------
+
+        groupRef.current.getWorldPosition(
+            worldPosVec.current
+        );
+
+        const distance =
+            camera.position.z -
+            worldPosVec.current.z;
+
+        // ----------------------------------------------------
+        // SPLIT SETTINGS
+        // ----------------------------------------------------
 
         const SPLIT_START = 3;
         const SPLIT_PEAK = 0;
         const SPLIT_END = -2;
-        const SPLIT_AMOUNT = 0.9;
 
-        if (distance > SPLIT_PEAK && distance < SPLIT_START) {
-            const t = (SPLIT_START - distance) / (SPLIT_START - SPLIT_PEAK);
-            targetSplit.current = SPLIT_AMOUNT * easeOutQuad(t);
-        } else if (distance <= SPLIT_PEAK && distance > SPLIT_END) {
-            const t = (distance - SPLIT_END) / (SPLIT_PEAK - SPLIT_END);
-            targetSplit.current = SPLIT_AMOUNT * easeOutQuad(t);
+        const SPLIT_AMOUNT = 0.35;
+
+        // ----------------------------------------------------
+        // SPLIT LOGIC
+        // ----------------------------------------------------
+
+        if (
+            distance > SPLIT_PEAK &&
+            distance < SPLIT_START
+        ) {
+
+            const t =
+                (SPLIT_START - distance) /
+                (SPLIT_START - SPLIT_PEAK);
+
+            targetSplit.current =
+                SPLIT_AMOUNT *
+                easeOutQuad(t);
+
+        } else if (
+            distance <= SPLIT_PEAK &&
+            distance > SPLIT_END
+        ) {
+
+            const t =
+                (distance - SPLIT_END) /
+                (SPLIT_PEAK - SPLIT_END);
+
+            targetSplit.current =
+                SPLIT_AMOUNT *
+                easeOutQuad(t);
+
         } else {
+
             targetSplit.current = 0;
         }
 
-        splitAmount.current = THREE.MathUtils.lerp(splitAmount.current, targetSplit.current, 0.08);
+        // Smooth movement
+        splitAmount.current =
+            THREE.MathUtils.lerp(
+                splitAmount.current,
+                targetSplit.current,
+                0.08
+            );
 
-        // Apply split to each letter of ITOM
-        letterRefs.current.forEach((ref, i) => {
-            if (ref) {
-                // Ensure opacity is 1
-                if (ref.material) ref.material.opacity = 1;
-                ref.scale.setScalar(1); // Ensure scale is 1, no lingering pop effect
+        // ----------------------------------------------------
+        // TITLE
+        // ----------------------------------------------------
 
-                const letter = letters[i];
-                ref.position.x = letter.baseX + letter.splitDir * splitAmount.current;
-                ref.position.y = 0.2 + Math.sin(time * 0.7 + i * 0.5) * 0.015;
-                ref.rotation.z = Math.sin(time * 0.5 + i) * 0.02 * (1 + splitAmount.current);
+        if (titleRef.current) {
+
+            if (titleRef.current.material) {
+                titleRef.current.material.opacity = 1;
             }
-        });
 
-        // Apply split to tagline words
-        taglineRefs.current.forEach((ref, i) => {
-            if (ref) {
-                // Ensure opacity is 1
-                if (ref.material) ref.material.opacity = 1;
+            // Very small horizontal movement.
+            // This keeps the title stable instead of
+            // breaking individual letters apart.
 
-                const word = taglineWords[i];
-                ref.position.x = word.baseX + word.splitDir * splitAmount.current * 0.6;
-                ref.position.y = -0.45 + Math.sin(time * 0.6 + i * 0.3) * 0.008;
+            titleRef.current.position.x =
+                splitAmount.current * 0.03;
+
+            titleRef.current.position.y =
+                0.25 +
+                Math.sin(time * 0.7) * 0.006;
+
+            titleRef.current.rotation.z =
+                Math.sin(time * 0.5) * 0.004;
+        }
+
+        // ----------------------------------------------------
+        // TAGLINE
+        // ----------------------------------------------------
+
+        if (taglineRef.current) {
+
+            if (taglineRef.current.material) {
+                taglineRef.current.material.opacity = 1;
             }
-        });
 
-        // === FLOATING ANIMATION ===
-        floatY.current = Math.sin(time * 0.5) * 0.02;
-        // Don't override Y position entirely, add to base
-        groupRef.current.position.y = position[1] + floatY.current;
+            taglineRef.current.position.x =
+                splitAmount.current * 0.02;
+
+            taglineRef.current.position.y =
+                -0.42 +
+                Math.sin(time * 0.6) * 0.004;
+        }
+
+        // ----------------------------------------------------
+        // FLOATING
+        // ----------------------------------------------------
+
+        floatY.current =
+            Math.sin(time * 0.5) * 0.02;
+
+        groupRef.current.position.y =
+            position[1] + floatY.current;
     });
 
+    // ========================================================
+    // RENDER
+    // ========================================================
+
     return (
-        <group ref={groupRef} position={position} scale={[scale, scale, 1]}>
-            {/* ITOM Letters - Rubik Scribble font with fade-in animation */}
-            {letters.map((letter, i) => (
-                <Text
-                    key={letter.char}
-                    ref={(el) => (letterRefs.current[i] = el)}
-                    position={[letter.baseX, 0.2, 0]}
-                    fontSize={0.9}
-                    font={RUBIK_SCRIBBLE_URL}
-                    color="#ffffff"
-                    outlineWidth={0.012}
-                    outlineColor="#1a1a1a"
-                    anchorX="center"
-                    anchorY="middle"
-                    letterSpacing={0}
-                >
-                    {letter.char}
-                </Text>
-            ))}
 
-            {/* Tagline words - Cabin Sketch font with fade-in animation */}
-            {taglineWords.map((word, i) => (
-                <Text
-                    key={word.text}
-                    ref={(el) => (taglineRefs.current[i] = el)}
-                    position={[word.baseX, -0.55, 0.3]}
-                    fontSize={0.16}
-                    font={CABIN_SKETCH_URL}
-                    color="#555555"
-                    anchorX="center"
-                    anchorY="middle"
-                    letterSpacing={0.04}
-                >
-                    {word.text}
-                </Text>
-            ))}
+        <group
+            ref={groupRef}
+            position={position}
+            scale={[scale, scale, 1]}
+        >
 
-            {/* Small decorative doodles around title */}
-            <SmallStar position={[-1.2, 0.55, 0]} scale={0.07} />
-            <SmallStar position={[1.25, 0.45, 0]} scale={0.05} />
-            <SmallStar position={[-1.0, -0.6, 0]} scale={0.04} />
-            <SmallStar position={[1.1, -0.55, 0]} scale={0.035} />
+            {/* ================================================= */}
+            {/* NAGA PRASAD */}
+            {/* ================================================= */}
+
+            <Text
+                ref={titleRef}
+                position={[
+                    0,
+                    0.25,
+                    0
+                ]}
+                fontSize={0.58}
+                font={RUBIK_SCRIBBLE_URL}
+                color="#ffffff"
+                outlineWidth={0.008}
+                outlineColor="#1a1a1a"
+                anchorX="center"
+                anchorY="middle"
+                letterSpacing={0.01}
+            >
+                NAGA PRASAD
+            </Text>
+
+
+            {/* ================================================= */}
+            {/* MOTIVATIONAL SPEAKER */}
+            {/* ================================================= */}
+
+            <Text
+                ref={taglineRef}
+                position={[
+                    0,
+                    -0.42,
+                    0.3
+                ]}
+                fontSize={0.14}
+                font={CABIN_SKETCH_URL}
+                color="#555555"
+                anchorX="center"
+                anchorY="middle"
+                letterSpacing={0.02}
+            >
+                &lt; MOTIVATIONAL SPEAKER /&gt;
+            </Text>
+
+
+            {/* ================================================= */}
+            {/* DECORATIVE STARS */}
+            {/* ================================================= */}
+
+            <SmallStar
+                position={[-1.35, 0.58, 0]}
+                scale={0.07}
+            />
+
+            <SmallStar
+                position={[1.35, 0.50, 0]}
+                scale={0.05}
+            />
+
+            <SmallStar
+                position={[-1.10, -0.62, 0]}
+                scale={0.04}
+            />
+
+            <SmallStar
+                position={[1.15, -0.58, 0]}
+                scale={0.035}
+            />
+
         </group>
     );
 };
 
-// Easing function
-const easeOutQuad = (t) => t * (2 - t);
 
-/**
- * Small decorative star - STATIC to avoid useFrame overhead
- * Parent HeroText already handles all animations
- */
-const SmallStar = ({ position, scale = 0.1 }) => {
+// ============================================================
+// EASING
+// ============================================================
+
+const easeOutQuad = (t) => {
+    return t * (2 - t);
+};
+
+
+// ============================================================
+// SMALL STAR
+// ============================================================
+
+const SmallStar = ({
+    position,
+    scale = 0.1
+}) => {
+
     return (
-        <group position={position} scale={scale}>
+
+        <group
+            position={position}
+            scale={scale}
+        >
+
             {[0, 1, 2, 3].map((i) => (
-                <mesh key={i} rotation={[0, 0, (i * Math.PI) / 4]}>
-                    <planeGeometry args={[1, 0.12]} />
-                    <meshBasicMaterial color="#333" transparent opacity={0.6} side={2} />
+
+                <mesh
+                    key={i}
+                    rotation={[
+                        0,
+                        0,
+                        (i * Math.PI) / 4
+                    ]}
+                >
+
+                    <planeGeometry
+                        args={[1, 0.12]}
+                    />
+
+                    <meshBasicMaterial
+                        color="#333"
+                        transparent
+                        opacity={0.6}
+                        side={THREE.DoubleSide}
+                    />
+
                 </mesh>
+
             ))}
+
         </group>
     );
 };
+
 
 export default HeroText;
